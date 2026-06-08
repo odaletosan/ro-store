@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RO Store</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f1117; --bg2: #161820; --bg3: #1e2029;
+  --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.12);
+  --text: #e8eaf0; --text2: #8b90a0; --text3: #555a6b;
+  --accent: #4f8ef7; --accent2: #3d7de8;
+  --green: #3ecf8e; --amber: #f59e0b; --red: #f87171; --purple: #a78bfa;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'IBM Plex Sans Arabic', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* AUTH */
+.auth-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 1rem; }
+.auth-card { background: var(--bg2); border: 1px solid var(--border2); border-radius: 20px; padding: 2.5rem; width: 100%; max-width: 380px; }
+.auth-logo { font-size: 32px; font-weight: 600; color: var(--accent); text-align: center; margin-bottom: 6px; letter-spacing: 2px; }
+.auth-sub { font-size: 13px; color: var(--text2); text-align: center; margin-bottom: 2rem; }
+.auth-tabs { display: flex; gap: 8px; margin-bottom: 1.5rem; }
+.auth-tab { flex: 1; padding: 8px; border-radius: 10px; border: 1px solid var(--border2); background: none; font-size: 13px; color: var(--text2); cursor: pointer; font-family: 'IBM Plex Sans Arabic', sans-serif; transition: all 0.15s; }
+.auth-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.form-group { margin-bottom: 12px; }
+.form-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; display: block; }
+.form-input { width: 100%; background: var(--bg3); border: 1px solid var(--border2); border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--text); font-family: 'IBM Plex Sans Arabic', sans-serif; outline: none; }
+.form-input:focus { border-color: var(--accent); }
+.btn-primary { width: 100%; background: var(--accent); border: none; border-radius: 10px; padding: 12px; font-size: 14px; color: #fff; cursor: pointer; font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 500; margin-top: 8px; transition: background 0.15s; }
+.btn-primary:hover { background: var(--accent2); }
+.auth-error { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.2); border-radius: 10px; padding: 10px 14px; font-size: 12px; color: var(--red); margin-top: 10px; display: none; }
+
+/* APP LAYOUT */
+.app { display: none; flex-direction: column; min-height: 100vh; }
+.app.visible { display: flex; }
+
+/* TOPBAR */
+.topbar { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 0 1rem; display: flex; align-items: center; justify-content: space-between; height: 56px; position: sticky; top: 0; z-index: 100; }
+.topbar-logo { font-size: 20px; font-weight: 600; color: var(--accent); letter-spacing: 1px; }
+.topbar-user { display: flex; align-items: center; gap: 10px; }
+.user-badge { background: var(--bg3); border: 1px solid var(--border2); border-radius: 20px; padding: 5px 12px; font-size: 12px; color: var(--text2); }
+.admin-badge { background: rgba(79,142,247,0.15); color: var(--accent); border-color: rgba(79,142,247,0.3); }
+.btn-logout { background: none; border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px; font-size: 12px; color: var(--text3); cursor: pointer; font-family: 'IBM Plex Sans Arabic', sans-serif; }
+
+/* BOTTOM NAV */
+.bottom-nav { background: var(--bg2); border-top: 1px solid var(--border); display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 100; }
+.nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 5px; border: none; background: none; color: var(--text3); cursor: pointer; font-size: 10px; font-family: 'IBM Plex Sans Arabic', sans-serif; transition: color 0.15s; }
+.nav-btn.active { color: var(--accent); }
+.nav-icon { font-size: 20px; }
+
+/* CONTENT */
+.content { flex: 1; padding: 1rem; padding-bottom: 80px; max-width: 600px; margin: 0 auto; width: 100%; }
+.page { display: none; }
+.page.active { display: block; }
+
+/* CARDS */
+.card { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; margin-bottom: 12px; }
+.card-title { font-size: 14px; font-weight: 500; color: var(--text2); margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.metric { background: var(--bg3); border-radius: 12px; padding: 1rem; }
+.metric-label { font-size: 11px; color: var(--text3); margin-bottom: 6px; }
+.metric-value { font-size: 24px; font-weight: 600; }
+.metric-value.green { color: var(--green); }
+.metric-value.amber { color: var(--amber); }
+.metric-value.accent { color: var(--accent); }
+.metric-value.red { color: var(--red); }
+
+/* LIST ITEMS */
+.list-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.list-item:last-child { border-bottom: none; }
+.item-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.item-info { flex: 1; min-width: 0; }
+.item-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-sub { font-size: 11px; color: var(--text2); margin-top: 2px; }
+.item-amount { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.item-amount.income { color: var(--green); }
+.item-amount.expense { color: var(--red); }
+
+/* BADGES */
+.badge { font-size: 10px; padding: 3px 8px; border-radius: 20px; }
+.b-done { background: rgba(62,207,142,0.15); color: var(--green); }
+.b-pending { background: rgba(245,158,11,0.15); color: var(--amber); }
+.b-urgent { background: rgba(248,113,113,0.15); color: var(--red); }
+.b-admin { background: rgba(79,142,247,0.15); color: var(--accent); }
+.b-member { background: rgba(167,139,250,0.15); color: var(--purple); }
+
+/* FORMS */
+.add-form { background: var(--bg3); border-radius: 12px; padding: 14px; margin-top: 10px; display: none; border: 1px solid var(--border); }
+.add-form.open { display: block; }
+.form-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.inp { flex: 1; background: var(--bg2); border: 1px solid var(--border2); border-radius: 8px; padding: 9px 12px; font-size: 13px; color: var(--text); font-family: 'IBM Plex Sans Arabic', sans-serif; outline: none; }
+.inp:focus { border-color: var(--accent); }
+.sel { background: var(--bg2); border: 1px solid var(--border2); border-radius: 8px; padding: 9px 12px; font-size: 12px; color: var(--text2); font-family: 'IBM Plex Sans Arabic', sans-serif; outline: none; cursor: pointer; }
+.btn-add { background: var(--accent); border: none; border-radius: 8px; padding: 9px 16px; font-size: 13px; color: #fff; cursor: pointer; font-family: 'IBM Plex Sans Arabic', sans-serif; white-space: nowrap; }
+.btn-outline { background: none; border: 1px solid var(--border2); border-radius: 8px; padding: 9px 14px; font-size: 12px; color: var(--text2); cursor: pointer; font-family: 'IBM Plex Sans Arabic', sans-serif; }
+.btn-small { background: none; border: 1px solid var(--border2); border-radius: 8px; padding: 5px 10px; font-size: 11px; color: var(--text2); cursor: pointer; font-family: 'IBM Plex Sans Arabic', sans-serif; }
+.btn-small:hover { background: var(--bg3); }
+.empty { text-align: center; padding: 2rem; color: var(--text3); font-size: 13px; }
+
+/* TASK CHECK */
+.task-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.task-row:last-child { border-bottom: none; }
+.task-check { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--border2); flex-shrink: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; margin-top: 1px; }
+.task-check.done { background: var(--green); border-color: var(--green); color: #fff; font-size: 12px; }
+.task-body { flex: 1; }
+.task-text { font-size: 13px; line-height: 1.5; }
+.task-text.done { text-decoration: line-through; color: var(--text3); }
+.task-meta { font-size: 11px; color: var(--text3); margin-top: 3px; display: flex; gap: 8px; }
+
+/* AI CHAT */
+.chat-wrap { display: flex; flex-direction: column; height: calc(100vh - 140px); }
+.chat-msgs { flex: 1; overflow-y: auto; padding-bottom: 10px; display: flex; flex-direction: column; gap: 10px; }
+.msg { display: flex; gap: 8px; max-width: 90%; }
+.msg.user { align-self: flex-end; flex-direction: row-reverse; }
+.msg-av { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+.msg.ai .msg-av { background: rgba(79,142,247,0.2); color: var(--accent); }
+.msg.user .msg-av { background: rgba(62,207,142,0.2); color: var(--green); }
+.msg-bubble { background: var(--bg3); border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px; font-size: 13px; line-height: 1.7; }
+.msg.user .msg-bubble { background: rgba(79,142,247,0.1); border-color: rgba(79,142,247,0.2); }
+.typing { display: flex; gap: 4px; align-items: center; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); animation: blink 1.2s infinite; }
+.dot:nth-child(2) { animation-delay: 0.2s; }
+.dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink { 0%,80%,100%{opacity:0.3;transform:scale(0.9)} 40%{opacity:1;transform:scale(1)} }
+.chat-input-area { padding-top: 10px; border-top: 1px solid var(--border); }
+.quick-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.qbtn { background: var(--bg3); border: 1px solid var(--border2); border-radius: 20px; padding: 5px 10px; font-size: 11px; color: var(--text2); cursor: pointer; font-family: 'IBM Plex Sans Arabic', sans-serif; }
+.qbtn:hover { border-color: var(--accent); color: var(--accent); }
+.input-row { display: flex; gap: 8px; }
+.chat-inp { flex: 1; background: var(--bg3); border: 1px solid var(--border2); border-radius: 12px; padding: 11px 14px; font-size: 13px; color: var(--text); font-family: 'IBM Plex Sans Arabic', sans-serif; outline: none; }
+.chat-inp:focus { border-color: var(--accent); }
+.send-btn { background: var(--accent); border: none; border-radius: 12px; padding: 0 16px; color: #fff; cursor: pointer; font-size: 18px; }
+.send-btn:disabled { background: var(--bg3); color: var(--text3); cursor: not-allowed; }
+
+/* API KEY */
+.api-warn { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.2); border-radius: 12px; padding: 12px; font-size: 12px; color: var(--amber); margin-bottom: 12px; display: none; }
+.api-warn.show { display: block; }
+.api-key-form { background: var(--bg3); border-radius: 12px; padding: 12px; border: 1px solid var(--border); margin-bottom: 12px; display: none; }
+.api-key-form.show { display: block; }
+
+/* PROFIT */
+.profit-section { background: var(--bg3); border-radius: 12px; padding: 1rem; margin-bottom: 10px; }
+.profit-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-size: 13px; border-bottom: 1px solid var(--border); }
+.profit-row:last-child { border-bottom: none; }
+.profit-total { display: flex; justify-content: space-between; align-items: center; padding: 10px 0 0; font-size: 15px; font-weight: 600; }
+
+/* ADMIN PANEL */
+.member-card { background: var(--bg3); border-radius: 12px; padding: 12px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+.member-av { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; background: rgba(79,142,247,0.2); color: var(--accent); flex-shrink: 0; }
+
+/* LOADING */
+.loading { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 999; font-size: 14px; color: var(--text2); flex-direction: column; gap: 12px; }
+.loading-logo { font-size: 36px; font-weight: 600; color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading" id="loading">
+  <div class="loading-logo">RO</div>
+  <div>جاري التحميل...</div>
+</div>
+
+<!-- AUTH -->
+<div class="auth-screen" id="auth-screen" style="display:none">
+  <div class="auth-card">
+    <div class="auth-logo">RO</div>
+    <div class="auth-sub">متجر الشموع والإكسسوارات</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">تسجيل الدخول</button>
+      <button class="auth-tab" onclick="switchTab('register')">حساب جديد</button>
+    </div>
+    <div id="login-form">
+      <div class="form-group">
+        <label class="form-label">البريد الإلكتروني</label>
+        <input class="form-input" type="email" id="login-email" placeholder="example@email.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">كلمة المرور</label>
+        <input class="form-input" type="password" id="login-pass" placeholder="••••••••" />
+      </div>
+      <button class="btn-primary" onclick="login()">دخول</button>
+    </div>
+    <div id="register-form" style="display:none">
+      <div class="form-group">
+        <label class="form-label">الاسم</label>
+        <input class="form-input" type="text" id="reg-name" placeholder="اسمك" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">البريد الإلكتروني</label>
+        <input class="form-input" type="email" id="reg-email" placeholder="example@email.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">كلمة المرور</label>
+        <input class="form-input" type="password" id="reg-pass" placeholder="••••••••" />
+      </div>
+      <button class="btn-primary" onclick="register()">إنشاء حساب</button>
+    </div>
+    <div class="auth-error" id="auth-error"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app" id="app">
+  <div class="topbar">
+    <div class="topbar-logo">RO</div>
+    <div class="topbar-user">
+      <div class="user-badge" id="user-badge-el"></div>
+      <button class="btn-logout" onclick="logout()">خروج</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- HOME -->
+    <div class="page active" id="page-home">
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">إجمالي المبيعات</div>
+          <div class="metric-value green" id="m-sales">0</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">إجمالي المصاريف</div>
+          <div class="metric-value red" id="m-expenses">0</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">صافي الربح</div>
+          <div class="metric-value accent" id="m-profit">0</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">مهام معلقة</div>
+          <div class="metric-value amber" id="m-tasks">0</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">آخر المعاملات</div>
+        <div id="home-transactions"><div class="empty">لا توجد معاملات بعد</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">مهامي اليوم</div>
+        <div id="home-tasks"><div class="empty">لا توجد مهام</div></div>
+      </div>
+    </div>
+
+    <!-- SALES -->
+    <div class="page" id="page-sales">
+      <div class="card">
+        <div class="card-title">
+          المبيعات والمصاريف
+          <button class="btn-small" onclick="toggleF('f-trans')">+ إضافة</button>
+        </div>
+        <div class="add-form" id="f-trans">
+          <div class="form-row">
+            <select class="sel" id="t-type">
+              <option value="income">بيع 💰</option>
+              <option value="expense">مصروف 💸</option>
+            </select>
+            <input class="inp" id="t-desc" placeholder="الوصف (مثل: بيع شمعة زهر)" />
+          </div>
+          <div class="form-row">
+            <input class="inp" type="number" id="t-amount" placeholder="المبلغ بالريال" />
+            <input class="inp" type="number" id="t-qty" placeholder="الكمية" value="1" />
+          </div>
+          <div class="form-row">
+            <button class="btn-add" onclick="addTransaction()">إضافة</button>
+            <button class="btn-outline" onclick="toggleF('f-trans')">إلغاء</button>
+          </div>
+        </div>
+        <div id="trans-list"><div class="empty">لا توجد معاملات بعد</div></div>
+      </div>
+    </div>
+
+    <!-- TASKS -->
+    <div class="page" id="page-tasks">
+      <div class="card">
+        <div class="card-title">
+          المهام
+          <button class="btn-small" onclick="toggleF('f-task')">+ مهمة</button>
+        </div>
+        <div class="add-form" id="f-task">
+          <div class="form-row">
+            <input class="inp" id="tk-text" placeholder="وصف المهمة" />
+          </div>
+          <div class="form-row">
+            <select class="sel" id="tk-assigned" style="flex:1">
+              <option value="">لي شخصياً</option>
+            </select>
+            <select class="sel" id="tk-priority">
+              <option value="normal">عادي</option>
+              <option value="urgent">عاجل 🔴</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <button class="btn-add" onclick="addTask()">إضافة</button>
+            <button class="btn-outline" onclick="toggleF('f-task')">إلغاء</button>
+          </div>
+        </div>
+        <div id="tasks-list"><div class="empty">لا توجد مهام</div></div>
+      </div>
+    </div>
+
+    <!-- PROFIT -->
+    <div class="page" id="page-profit">
+      <div class="card">
+        <div class="card-title">ملخص الأرباح والتوزيع</div>
+        <div class="profit-section" id="profit-summary">
+          <div class="profit-row"><span>إجمالي المبيعات</span><span class="item-amount income" id="p-income">0 ريال</span></div>
+          <div class="profit-row"><span>إجمالي المصاريف</span><span class="item-amount expense" id="p-expenses">0 ريال</span></div>
+          <div class="profit-total"><span>صافي الربح</span><span style="color:var(--accent)" id="p-net">0 ريال</span></div>
+        </div>
+        <div class="card-title" style="margin-top:14px">توزيع الأرباح على الشركاء</div>
+        <div id="profit-dist"><div class="empty">لا يوجد أعضاء بعد</div></div>
+      </div>
+    </div>
+
+    <!-- AI -->
+    <div class="page" id="page-ai">
+      <div class="api-warn" id="ai-warn">
+        ⚠️ أضف مفتاح Anthropic API حتى يشتغل المساعد
+      </div>
+      <div class="api-key-form" id="api-key-form">
+        <div class="form-group">
+          <label class="form-label">مفتاح Anthropic API</label>
+          <input class="form-input" type="password" id="api-key-inp" placeholder="sk-ant-..." />
+        </div>
+        <button class="btn-primary" onclick="saveApiKey()">حفظ</button>
+      </div>
+      <div class="chat-wrap">
+        <div class="chat-msgs" id="chat-msgs">
+          <div class="msg ai">
+            <div class="msg-av">AI</div>
+            <div class="msg-bubble">مرحبا! أنا مساعدك لمتجر RO 🕯️<br>أقدر أساعدك في أفكار المبيعات، تسعير المنتجات، ردود العملاء، وأي شيء ثاني!</div>
+          </div>
+        </div>
+        <div class="chat-input-area">
+          <div class="quick-btns">
+            <button class="qbtn" onclick="qs('اقترح أسعار مناسبة للشموع اليدوية')">تسعير الشموع</button>
+            <button class="qbtn" onclick="qs('كيف أسوق منتجاتي على انستا؟')">تسويق انستا</button>
+            <button class="qbtn" onclick="qs('كيف أرد على عميل يقول السعر غالي؟')">رد على العميل</button>
+            <button class="qbtn" onclick="qs('اقترح أفكار منتجات جديدة للمتجر')">أفكار منتجات</button>
+          </div>
+          <div class="input-row">
+            <input class="chat-inp" id="chat-inp" placeholder="اكتب سؤالك..." onkeydown="if(event.key==='Enter')sendMsg()" />
+            <button class="send-btn" id="send-btn" onclick="sendMsg()">↑</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN -->
+    <div class="page" id="page-admin">
+      <div class="card" id="admin-only-section">
+        <div class="card-title">إدارة الفريق</div>
+        <div id="members-list"><div class="empty">لا يوجد أعضاء</div></div>
+        <div style="margin-top:12px">
+          <div class="card-title">
+            تعيين صلاحيات
+            <button class="btn-small" onclick="toggleF('f-role')">تعديل</button>
+          </div>
+          <div class="add-form" id="f-role">
+            <div class="form-row">
+              <input class="inp" id="role-email" placeholder="بريد العضو الإلكتروني" />
+              <select class="sel" id="role-type">
+                <option value="admin">أدمن</option>
+                <option value="member">عضو</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <button class="btn-add" onclick="setRole()">تحديث</button>
+              <button class="btn-outline" onclick="toggleF('f-role')">إلغاء</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">إعدادات الـ API</div>
+        <div class="form-group">
+          <label class="form-label">مفتاح Anthropic API (للمساعد)</label>
+          <input class="form-input" type="password" id="admin-api-key" placeholder="sk-ant-..." />
+        </div>
+        <button class="btn-primary" onclick="saveApiKey2()">حفظ المفتاح</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <button class="nav-btn active" onclick="showPage('home',this)">
+      <span class="nav-icon">🏠</span><span>الرئيسية</span>
+    </button>
+    <button class="nav-btn" onclick="showPage('sales',this)">
+      <span class="nav-icon">💰</span><span>المبيعات</span>
+    </button>
+    <button class="nav-btn" onclick="showPage('tasks',this)">
+      <span class="nav-icon">✅</span><span>المهام</span>
+    </button>
+    <button class="nav-btn" onclick="showPage('profit',this)">
+      <span class="nav-icon">📊</span><span>الأرباح</span>
+    </button>
+    <button class="nav-btn" onclick="showPage('ai',this)">
+      <span class="nav-icon">🤖</span><span>AI</span>
+    </button>
+    <button class="nav-btn" id="admin-nav-btn" style="display:none" onclick="showPage('admin',this)">
+      <span class="nav-icon">⚙️</span><span>إدارة</span>
+    </button>
+  </div>
+</div>
+
+<!-- Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getDatabase, ref, set, push, get, onValue, update, remove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDCx-NYzRHTvAHuCKlDi_KmtR8aVHBdfEw",
+  authDomain: "ro3-3o.firebaseapp.com",
+  databaseURL: "https://ro3-3o-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "ro3-3o",
+  storageBucket: "ro3-3o.firebasestorage.app",
+  messagingSenderId: "328080297663",
+  appId: "1:328080297663:web:08756c76e61018aedb800a"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+let currentUser = null;
+let currentUserData = null;
+let allMembers = [];
+let chatHistory = [];
+let apiKey = localStorage.getItem('ro_api_key') || '';
+
+// AUTH STATE
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    currentUser = user;
+    const snap = await get(ref(db, 'users/' + user.uid));
+    if (snap.exists()) {
+      currentUserData = snap.val();
+    } else {
+      currentUserData = { name: user.displayName || user.email.split('@')[0], role: 'member', email: user.email };
+      await set(ref(db, 'users/' + user.uid), currentUserData);
+    }
+    showApp();
+    loadData();
+  } else {
+    currentUser = null;
+    currentUserData = null;
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('auth-screen').style.display = 'flex';
+    document.getElementById('app').classList.remove('visible');
+  }
+});
+
+function showApp() {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').classList.add('visible');
+  const badge = document.getElementById('user-badge-el');
+  badge.textContent = (currentUserData?.name || 'مستخدم') + (currentUserData?.role === 'admin' ? ' 👑' : '');
+  badge.className = 'user-badge' + (currentUserData?.role === 'admin' ? ' admin-badge' : '');
+  if (currentUserData?.role === 'admin') {
+    document.getElementById('admin-nav-btn').style.display = 'flex';
+  }
+}
+
+function loadData() {
+  // Transactions
+  onValue(ref(db, 'transactions'), snap => {
+    const data = snap.val() || {};
+    const list = Object.entries(data).map(([k,v]) => ({id:k,...v})).sort((a,b) => b.timestamp - a.timestamp);
+    renderTransactions(list);
+    renderHomeTransactions(list.slice(0,5));
+    updateMetrics(list);
+  });
+  // Tasks
+  onValue(ref(db, 'tasks'), snap => {
+    const data = snap.val() || {};
+    const list = Object.entries(data).map(([k,v]) => ({id:k,...v}));
+    renderTasks(list);
+    renderHomeTasks(list.filter(t => !t.done).slice(0,5));
+    document.getElementById('m-tasks').textContent = list.filter(t => !t.done).length;
+    populateAssignedSelect(allMembers);
+  });
+  // Members
+  onValue(ref(db, 'users'), snap => {
+    const data = snap.val() || {};
+    allMembers = Object.entries(data).map(([k,v]) => ({uid:k,...v}));
+    renderMembers(allMembers);
+    populateAssignedSelect(allMembers);
+    renderProfitDist();
+  });
+}
+
+function updateMetrics(list) {
+  const income = list.filter(t=>t.type==='income').reduce((s,t)=>s+Number(t.amount),0);
+  const expense = list.filter(t=>t.type==='expense').reduce((s,t)=>s+Number(t.amount),0);
+  document.getElementById('m-sales').textContent = income.toLocaleString('ar');
+  document.getElementById('m-expenses').textContent = expense.toLocaleString('ar');
+  document.getElementById('m-profit').textContent = (income - expense).toLocaleString('ar');
+  document.getElementById('p-income').textContent = income.toLocaleString('ar') + ' ريال';
+  document.getElementById('p-expenses').textContent = expense.toLocaleString('ar') + ' ريال';
+  document.getElementById('p-net').textContent = (income - expense).toLocaleString('ar') + ' ريال';
+  renderProfitDist(income - expense);
+}
+
+function renderTransactions(list) {
+  const el = document.getElementById('trans-list');
+  if (!list.length) { el.innerHTML = '<div class="empty">لا توجد معاملات بعد</div>'; return; }
+  el.innerHTML = list.map(t => `
+    <div class="list-item">
+      <div class="item-icon" style="background:${t.type==='income'?'rgba(62,207,142,0.1)':'rgba(248,113,113,0.1)'}">${t.type==='income'?'💰':'💸'}</div>
+      <div class="item-info">
+        <div class="item-name">${t.desc}</div>
+        <div class="item-sub">الكمية: ${t.qty} · ${t.addedBy||''}</div>
+      </div>
+      <div class="item-amount ${t.type==='income'?'income':'expense'}">${t.type==='income'?'+':'-'}${Number(t.amount).toLocaleString('ar')} ر</div>
+      ${currentUserData?.role==='admin'?`<button onclick="delTrans('${t.id}')" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:0 4px">×</button>`:''}
+    </div>`).join('');
+}
+
+function renderHomeTransactions(list) {
+  const el = document.getElementById('home-transactions');
+  if (!list.length) { el.innerHTML = '<div class="empty">لا توجد معاملات بعد</div>'; return; }
+  el.innerHTML = list.map(t => `
+    <div class="list-item">
+      <div class="item-icon" style="background:${t.type==='income'?'rgba(62,207,142,0.1)':'rgba(248,113,113,0.1)'}">${t.type==='income'?'💰':'💸'}</div>
+      <div class="item-info">
+        <div class="item-name">${t.desc}</div>
+        <div class="item-sub">${t.addedBy||''}</div>
+      </div>
+      <div class="item-amount ${t.type==='income'?'income':'expense'}">${t.type==='income'?'+':'-'}${Number(t.amount).toLocaleString('ar')} ر</div>
+    </div>`).join('');
+}
+
+function renderTasks(list) {
+  const el = document.getElementById('tasks-list');
+  if (!list.length) { el.innerHTML = '<div class="empty">لا توجد مهام</div>'; return; }
+  el.innerHTML = list.map(t => `
+    <div class="task-row">
+      <div class="task-check ${t.done?'done':''}" onclick="toggleTask('${t.id}',${!t.done})">${t.done?'✓':''}</div>
+      <div class="task-body">
+        <div class="task-text ${t.done?'done':''}">${t.text}</div>
+        <div class="task-meta">
+          <span>${t.assignedName||'الكل'}</span>
+          <span class="badge ${t.priority==='urgent'?'b-urgent':'b-pending'}">${t.priority==='urgent'?'عاجل':'عادي'}</span>
+          ${t.addedBy?`<span>من: ${t.addedBy}</span>`:''}
+        </div>
+      </div>
+      <button onclick="delTask('${t.id}')" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:0 4px">×</button>
+    </div>`).join('');
+}
+
+function renderHomeTasks(list) {
+  const el = document.getElementById('home-tasks');
+  if (!list.length) { el.innerHTML = '<div class="empty">لا توجد مهام معلقة 🎉</div>'; return; }
+  el.innerHTML = list.map(t => `
+    <div class="task-row">
+      <div class="task-check" onclick="toggleTask('${t.id}',true)"></div>
+      <div class="task-body">
+        <div class="task-text">${t.text}</div>
+        <div class="task-meta"><span>${t.assignedName||'الكل'}</span><span class="badge ${t.priority==='urgent'?'b-urgent':'b-pending'}">${t.priority==='urgent'?'عاجل':'عادي'}</span></div>
+      </div>
+    </div>`).join('');
+}
+
+function renderMembers(list) {
+  const el = document.getElementById('members-list');
+  if (!list.length) { el.innerHTML = '<div class="empty">لا يوجد أعضاء</div>'; return; }
+  el.innerHTML = list.map(m => `
+    <div class="member-card">
+      <div class="member-av">${(m.name||'؟').charAt(0).toUpperCase()}</div>
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:500">${m.name||m.email}</div>
+        <div style="font-size:11px;color:var(--text2)">${m.email||''}</div>
+      </div>
+      <span class="badge ${m.role==='admin'?'b-admin':'b-member'}">${m.role==='admin'?'أدمن':'عضو'}</span>
+    </div>`).join('');
+}
+
+function renderProfitDist(netProfit) {
+  const el = document.getElementById('profit-dist');
+  if (!allMembers.length) { el.innerHTML = '<div class="empty">لا يوجد أعضاء بعد</div>'; return; }
+  const net = netProfit || 0;
+  const share = net > 0 ? Math.round(net / allMembers.length) : 0;
+  el.innerHTML = allMembers.map(m => `
+    <div class="profit-row">
+      <span>${m.name||m.email} ${m.role==='admin'?'👑':''}</span>
+      <span style="color:var(--green);font-weight:500">${share.toLocaleString('ar')} ريال</span>
+    </div>`).join('');
+}
+
+function populateAssignedSelect(members) {
+  const sel = document.getElementById('tk-assigned');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">لي شخصياً</option>' +
+    members.map(m => `<option value="${m.uid}">${m.name||m.email}</option>`).join('');
+}
+
+// ACTIONS
+window.login = async function() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  try {
+    await signInWithEmailAndPassword(auth, email, pass);
+  } catch(e) {
+    showAuthError('خطأ في البريد أو كلمة المرور');
+  }
+};
+
+window.register = async function() {
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const pass = document.getElementById('reg-pass').value;
+  if (!name) { showAuthError('أدخل اسمك'); return; }
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, pass);
+    await set(ref(db, 'users/' + cred.user.uid), { name, email, role: 'member' });
+  } catch(e) {
+    showAuthError('تأكد من البريد وكلمة المرور (6 أحرف على الأقل)');
+  }
+};
+
+window.logout = () => signOut(auth);
+
+window.addTransaction = async function() {
+  const type = document.getElementById('t-type').value;
+  const desc = document.getElementById('t-desc').value.trim();
+  const amount = document.getElementById('t-amount').value;
+  const qty = document.getElementById('t-qty').value || 1;
+  if (!desc || !amount) { alert('أدخل الوصف والمبلغ'); return; }
+  await push(ref(db, 'transactions'), {
+    type, desc, amount: Number(amount), qty: Number(qty),
+    addedBy: currentUserData?.name || '',
+    timestamp: Date.now()
+  });
+  document.getElementById('t-desc').value = '';
+  document.getElementById('t-amount').value = '';
+  document.getElementById('t-qty').value = '1';
+  toggleF('f-trans');
+};
+
+window.delTrans = async (id) => { if(confirm('حذف؟')) await remove(ref(db,'transactions/'+id)); };
+
+window.addTask = async function() {
+  const text = document.getElementById('tk-text').value.trim();
+  const assignedUid = document.getElementById('tk-assigned').value;
+  const priority = document.getElementById('tk-priority').value;
+  if (!text) { alert('أدخل وصف المهمة'); return; }
+  const assignedMember = allMembers.find(m => m.uid === assignedUid);
+  await push(ref(db, 'tasks'), {
+    text, priority, done: false,
+    assignedTo: assignedUid || currentUser.uid,
+    assignedName: assignedMember?.name || currentUserData?.name || '',
+    addedBy: currentUserData?.name || '',
+    timestamp: Date.now()
+  });
+  document.getElementById('tk-text').value = '';
+  toggleF('f-task');
+};
+
+window.toggleTask = async (id, done) => await update(ref(db,'tasks/'+id), {done});
+window.delTask = async (id) => { if(confirm('حذف؟')) await remove(ref(db,'tasks/'+id)); };
+
+window.setRole = async function() {
+  const email = document.getElementById('role-email').value.trim();
+  const role = document.getElementById('role-type').value;
+  if (!email) { alert('أدخل البريد'); return; }
+  const member = allMembers.find(m => m.email === email);
+  if (!member) { alert('المستخدم غير موجود'); return; }
+  await update(ref(db,'users/'+member.uid), {role});
+  alert('تم التحديث ✓');
+  toggleF('f-role');
+};
+
+// AI CHAT
+window.saveApiKey = function() {
+  apiKey = document.getElementById('api-key-inp').value.trim();
+  localStorage.setItem('ro_api_key', apiKey);
+  document.getElementById('ai-warn').classList.remove('show');
+  document.getElementById('api-key-form').classList.remove('show');
+  alert('تم الحفظ ✓');
+};
+window.saveApiKey2 = function() {
+  apiKey = document.getElementById('admin-api-key').value.trim();
+  localStorage.setItem('ro_api_key', apiKey);
+  alert('تم الحفظ ✓');
+};
+
+window.qs = function(text) {
+  document.getElementById('chat-inp').value = text;
+  sendMsg();
+};
+
+window.sendMsg = async function() {
+  const inp = document.getElementById('chat-inp');
+  const text = inp.value.trim();
+  if (!text) return;
+  if (!apiKey) {
+    document.getElementById('ai-warn').classList.add('show');
+    document.getElementById('api-key-form').classList.add('show');
+    return;
+  }
+  inp.value = '';
+  appendMsg('user', text);
+  chatHistory.push({role:'user', content: text});
+  document.getElementById('send-btn').disabled = true;
+  const typId = appendTyping();
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `أنت مساعد ذكي لمتجر RO للشموع والإكسسوارات. المتجر يديره رئاب وفريق صغير من 3-4 أشخاص في السعودية. ساعدهم في: أفكار المنتجات، التسعير، التسويق على إنستا، الرد على العملاء، وإدارة البزنس. كن عملي ومباشر بالعربية.`,
+        messages: chatHistory
+      })
+    });
+    removeTyping(typId);
+    if (!res.ok) { const e = await res.json(); appendMsg('ai','❌ خطأ: ' + (e.error?.message||'تحقق من المفتاح')); chatHistory.pop(); }
+    else {
+      const json = await res.json();
+      const reply = json.content[0].text;
+      appendMsg('ai', reply);
+      chatHistory.push({role:'assistant', content: reply});
+    }
+  } catch(e) {
+    removeTyping(typId);
+    appendMsg('ai','❌ تعذر الاتصال');
+    chatHistory.pop();
+  }
+  document.getElementById('send-btn').disabled = false;
+};
+
+function appendMsg(role, text) {
+  const c = document.getElementById('chat-msgs');
+  const d = document.createElement('div');
+  d.className = 'msg ' + role;
+  d.innerHTML = `<div class="msg-av">${role==='ai'?'AI':'أنا'}</div><div class="msg-bubble">${text.replace(/\n/g,'<br>')}</div>`;
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+}
+
+function appendTyping() {
+  const c = document.getElementById('chat-msgs');
+  const id = 'typ-'+Date.now();
+  const d = document.createElement('div');
+  d.className='msg ai'; d.id=id;
+  d.innerHTML=`<div class="msg-av">AI</div><div class="msg-bubble"><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>`;
+  c.appendChild(d); c.scrollTop=c.scrollHeight;
+  return id;
+}
+function removeTyping(id) { const e=document.getElementById(id); if(e)e.remove(); }
+
+// HELPERS
+window.showPage = function(name, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(name==='ai' && !apiKey) {
+    document.getElementById('ai-warn').classList.add('show');
+    document.getElementById('api-key-form').classList.add('show');
+  }
+};
+
+window.toggleF = function(id) {
+  document.getElementById(id).classList.toggle('open');
+};
+
+window.switchTab = function(tab) {
+  document.querySelectorAll('.auth-tab').forEach(t=>t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('login-form').style.display = tab==='login'?'block':'none';
+  document.getElementById('register-form').style.display = tab==='register'?'block':'none';
+};
+
+function showAuthError(msg) {
+  const el = document.getElementById('auth-error');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+</script>
+</body>
+</html>
